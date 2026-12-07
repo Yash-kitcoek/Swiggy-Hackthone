@@ -1,4 +1,4 @@
-# Campus Table - Demo Guide
+# Swiggy Squad - Demo Guide
 
 **Swiggy Food for Thought 2.0 Prototype**  
 **Last Updated:** December 7, 2026
@@ -32,6 +32,7 @@
 - Restaurant Dashboard button
 - Admin Dashboard link
 - Feedback link
+- **Brand:** Swiggy Squad - Your campus food squad
 
 ### **Judge Mode** (`/judge`)
 - **Overview Tab:**

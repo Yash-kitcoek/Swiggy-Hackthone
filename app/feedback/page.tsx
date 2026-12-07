@@ -9,7 +9,7 @@ export default function FeedbackPage() {
           <div className="mb-6">
             <h1 className="text-3xl font-bold text-gray-900">Share Your Feedback</h1>
             <p className="text-gray-600 mt-2">
-              Help us improve Campus Table by sharing your experience
+              Help us improve Swiggy Squad by sharing your experience
             </p>
           </div>
           

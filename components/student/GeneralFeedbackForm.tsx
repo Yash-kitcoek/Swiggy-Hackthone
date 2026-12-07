@@ -64,7 +64,7 @@ export function GeneralFeedbackForm() {
             </svg>
           </div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">Thank You!</h3>
-          <p className="text-gray-600">Your feedback helps us improve Campus Table.</p>
+          <p className="text-gray-600">Your feedback helps us improve Swiggy Squad.</p>
         </CardContent>
       </Card>
     );

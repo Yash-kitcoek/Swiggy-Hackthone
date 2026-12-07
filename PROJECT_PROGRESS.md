@@ -1,4 +1,4 @@
-# Campus Table - Project Progress
+# Swiggy Squad - Project Progress
 
 **Last Updated:** December 7, 2026  
 **Status:** ✅ ALL PHASES COMPLETE  
@@ -8,7 +8,7 @@
 
 ## 🎯 Project Overview
 
-**Campus Table** is a group meal ordering prototype for Swiggy Food for Thought 2.0 competition. It enables campus students to join scheduled "drops" (group orders) to split delivery costs, reducing fees by 50-75%.
+**Swiggy Squad** is a group meal ordering prototype for Swiggy Food for Thought 2.0 competition. It enables campus students to join scheduled "drops" (group orders) to split delivery costs, reducing fees by 50-75%.
 
 **Tech Stack:**
 - Next.js 15 (App Router)

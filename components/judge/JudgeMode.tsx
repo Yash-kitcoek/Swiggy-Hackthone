@@ -17,7 +17,7 @@ export function JudgeMode() {
             👨‍⚖️ Judge Mode
           </h1>
           <p className="text-lg text-gray-600">
-            Campus Table - Swiggy Food for Thought 2.0
+            Swiggy Squad - Swiggy Food for Thought 2.0
           </p>
         </div>
 
@@ -51,7 +51,7 @@ export function JudgeMode() {
                   making food delivery expensive and limiting frequency of orders.
                 </p>
                 <p className="text-gray-700">
-                  <strong>Campus Table</strong> solves this by grouping orders from the
+                  <strong>Swiggy Squad</strong> solves this by grouping orders from the
                   same restaurant and delivery time into "drops" - reducing delivery cost
                   per person by 50-75%.
                 </p>

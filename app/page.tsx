@@ -8,10 +8,10 @@ export default function HomePage() {
       <div className="max-w-4xl w-full">
         <div className="text-center mb-12">
           <h1 className="text-5xl font-bold text-gray-900 mb-4">
-            Campus Table
+            Swiggy Squad
           </h1>
           <p className="text-xl text-gray-700 mb-2">
-            Group meal ordering for campus communities
+            Your campus food squad - Order together, save more
           </p>
           <p className="text-sm text-gray-600">
             Swiggy Food for Thought 2.0 Prototype
