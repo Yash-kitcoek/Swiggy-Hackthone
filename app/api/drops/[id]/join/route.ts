@@ -5,6 +5,17 @@ import { createDropStateMachine } from '@/lib/drop-state-machine';
 import { getClock } from '@/lib/clock';
 import { randomBytes } from 'crypto';
 
+function generatePickupCode(): string {
+  // Generate a 6-character alphanumeric code
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Excluding similar characters
+  let code = '';
+  const bytes = randomBytes(6);
+  for (let i = 0; i < 6; i++) {
+    code += chars[bytes[i] % chars.length];
+  }
+  return code;
+}
+
 const joinSchema = z.object({
   studentName: z.string().min(1, 'Name is required'),
   items: z.record(z.string(), z.number().int().positive()),
@@ -84,6 +95,7 @@ export async function POST(
           dietaryNote: validated.dietaryNote,
           idempotencyKey,
           paymentId: `sim_pay_${Date.now()}`, // Simulated payment
+          pickupCode: generatePickupCode(), // Generate pickup code immediately
         },
       });
 
