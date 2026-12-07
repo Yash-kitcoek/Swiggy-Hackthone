@@ -1,0 +1,293 @@
+// Campus Table schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Campus {
+  id          String        @id @default(cuid())
+  name        String
+  code        String        @unique
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  pickupPoints PickupPoint[]
+  drops       Drop[]
+}
+
+model PickupPoint {
+  id          String   @id @default(cuid())
+  campusId    String
+  name        String
+  location    String
+  approved    Boolean  @default(false)
+  capacity    Int      @default(50)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  campus      Campus   @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  drops       Drop[]
+  
+  @@index([campusId])
+}
+
+model Restaurant {
+  id          String     @id @default(cuid())
+  name        String
+  cuisine     String
+  logoUrl     String?
+  rating      Float      @default(4.0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  menuItems   MenuItem[]
+  drops       Drop[]
+}
+
+model MenuItem {
+  id            String   @id @default(cuid())
+  restaurantId  String
+  name          String
+  description   String?
+  category      String
+  basePrice     Float
+  imageUrl      String?
+  available     Boolean  @default(true)
+  dietary       String[] // ["veg", "non-veg", "vegan", "gluten-free"]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems    OrderItem[]
+  
+  @@index([restaurantId])
+  @@index([available])
+}
+
+model Drop {
+  id              String    @id @default(cuid())
+  campusId        String
+  restaurantId    String
+  pickupPointId   String
+  
+  // Drop configuration
+  name            String
+  description     String?
+  threshold       Int       // minimum students to proceed
+  capacity        Int       // maximum students
+  priceTiers      Json      // [{minStudents: 1, pricePerPerson: 50}, ...]
+  
+  // Timing
+  cutoffAt        DateTime  // when drop closes for joining
+  pickupAt        DateTime  // when food is ready
+  pickupDeadline  DateTime  // when uncollected food expires
+  
+  // State
+  status          DropStatus @default(OPEN)
+  currentCount    Int       @default(0)
+  
+  // Merge tracking
+  mergedIntoId    String?
+  mergedFromIds   String[]  @default([])
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  campus          Campus         @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  restaurant      Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  pickupPoint     PickupPoint    @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
+  memberships     Membership[]
+  fulfilment      Fulfilment?
+  events          Event[]
+  
+  @@index([campusId])
+  @@index([status])
+  @@index([cutoffAt])
+  @@index([pickupAt])
+}
+
+enum DropStatus {
+  OPEN              // accepting joins
+  THRESHOLD_REACHED // minimum met, waiting for cutoff
+  CONFIRMED         // locked, sent to restaurant
+  PREPARING         // restaurant cooking
+  READY             // available for pickup
+  COMPLETED         // all collected
+  EXPIRED           // missed threshold or uncollected
+  MERGED            // merged into another drop
+  CANCELLED         // admin cancelled
+}
+
+model Membership {
+  id              String    @id @default(cuid())
+  dropId          String
+  studentId       String
+  
+  // Student info (aliased for privacy)
+  studentAlias    String    // "Student A", "Student B"
+  
+  // Order details
+  orderItems      OrderItem[]
+  dietaryNote     String?
+  
+  // Pricing
+  priceSnapshot   Float     // locked price at join time
+  
+  // Status
+  confirmed       Boolean   @default(false)
+  collected       Boolean   @default(false)
+  pickupCode      String?   @unique
+  
+  // Payment simulation
+  paymentId       String?   @unique
+  idempotencyKey  String    @unique
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  drop            Drop      @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  feedback        Feedback?
+  
+  @@unique([dropId, studentId])
+  @@index([studentId])
+  @@index([pickupCode])
+}
+
+model OrderItem {
+  id            String   @id @default(cuid())
+  membershipId  String
+  menuItemId    String
+  quantity      Int      @default(1)
+  priceSnapshot Float    // item price at order time
+  substituted   Boolean  @default(false)
+  substituteId  String?  // if item was substituted
+  
+  createdAt     DateTime @default(now())
+  
+  membership    Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  menuItem      MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  
+  @@index([membershipId])
+  @@index([menuItemId])
+}
+
+model Fulfilment {
+  id              String   @id @default(cuid())
+  dropId          String   @unique
+  
+  // Aggregated order
+  itemSummary     Json     // [{menuItemId, name, quantity, dietary}]
+  
+  // Restaurant workflow
+  sentAt          DateTime?
+  preparingAt     DateTime?
+  readyAt         DateTime?
+  
+  // Tracking
+  batchId         String?
+  notes           String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  drop            Drop     @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  
+  @@index([dropId])
+}
+
+model Feedback {
+  id              String   @id @default(cuid())
+  membershipId    String   @unique
+  
+  rating          Int      // 1-5
+  issueType       String?  // "late", "wrong_item", "quality", "other"
+  comment         String?
+  
+  // Cannibalisation tracking
+  wouldOrderAnyway String? // "yes", "no", "unsure"
+  
+  createdAt       DateTime @default(now())
+  
+  membership      Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  
+  @@index([createdAt])
+}
+
+model SupportCase {
+  id          String   @id @default(cuid())
+  type        String   // "pickup_mismatch", "late_pickup", "item_issue", "refund"
+  dropId      String?
+  studentId   String?
+  description String
+  status      String   @default("open") // "open", "resolved", "escalated"
+  resolution  String?
+  
+  createdAt   DateTime @default(now())
+  resolvedAt  DateTime?
+  
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  type        String   // "drop_viewed", "joined", "left", "threshold_reached", etc.
+  dropId      String?
+  studentId   String?
+  metadata    Json?
+  timestamp   DateTime @default(now())
+  
+  drop        Drop?    @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  
+  @@index([type])
+  @@index([dropId])
+  @@index([timestamp])
+}
+
+// Research and pilot tracking
+
+model PilotRun {
+  id              String   @id @default(cuid())
+  name            String
+  startDate       DateTime
+  endDate         DateTime
+  
+  // Metrics (entered manually from real pilot)
+  dropsRun        Int      @default(0)
+  thresholdSuccess Float   @default(0) // percentage
+  onTimePickup    Float    @default(0) // percentage
+  repeatUsers     Float    @default(0) // percentage
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SurveyResult {
+  id              String   @id @default(cuid())
+  surveyName      String
+  date            DateTime
+  sampleSize      Int
+  results         Json     // flexible structure for different survey types
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// Gap templates for admin
+
+model GapTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  schedule    String   // "Sunday 20:00-21:00"
+  threshold   Int
+  capacity    Int
+  priceTiers  Json
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
