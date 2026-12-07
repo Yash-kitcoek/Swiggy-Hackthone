@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -26,8 +26,31 @@ interface AdminDashboardProps {
   }>;
 }
 
-export function AdminDashboard({ stats, recentEvents }: AdminDashboardProps) {
+export function AdminDashboard({ stats: initialStats, recentEvents: initialEvents }: AdminDashboardProps) {
   const [showDemoTools, setShowDemoTools] = useState(false);
+  const [stats, setStats] = useState(initialStats);
+  const [recentEvents, setRecentEvents] = useState(initialEvents);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch real stats on mount
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await fetch('/api/admin/stats');
+        if (response.ok) {
+          const data = await response.json();
+          setStats(data.stats);
+          setRecentEvents(data.recentEvents);
+        }
+      } catch (error) {
+        console.error('Failed to fetch admin stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
 
   return (
     <main className="min-h-screen bg-gray-50 py-8">

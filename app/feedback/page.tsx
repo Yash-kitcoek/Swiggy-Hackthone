@@ -1,5 +1,5 @@
-import { Suspense } from 'next';
-import { FeedbackForm } from '@/components/student/FeedbackForm';
+import { Suspense } from 'react';
+import { GeneralFeedbackForm } from '@/components/student/GeneralFeedbackForm';
 
 export default function FeedbackPage() {
   return (
@@ -13,7 +13,7 @@ export default function FeedbackPage() {
             </p>
           </div>
           
-          <FeedbackForm />
+          <GeneralFeedbackForm />
         </div>
       </main>
     </Suspense>
