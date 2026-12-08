@@ -1,9 +1,9 @@
-import { CurrentPricing } from '@/lib/types';
+import { CurrentPricing, DataSource } from '@/lib/types';
 import { Badge } from '../ui/Badge';
 
 interface TieredPricingDisplayProps {
   pricing: CurrentPricing;
-  dataSource?: 'SEEDED' | 'SIMULATED' | 'LIVE MCP';
+  dataSource?: DataSource;
 }
 
 export function TieredPricingDisplay({ pricing, dataSource = 'SEEDED' }: TieredPricingDisplayProps) {

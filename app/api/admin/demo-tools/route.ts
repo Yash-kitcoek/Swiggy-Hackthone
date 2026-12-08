@@ -83,25 +83,26 @@ async function createSampleDrop() {
       restaurantId: restaurant.id,
       pickupPointId: pickupPoint.id,
       campusId: campus.id,
-      status: 'ACTIVE',
+      status: 'OPEN',
       cutoffAt,
       pickupAt,
+      pickupDeadline: new Date(pickupAt.getTime() + 60 * 60 * 1000), // 1 hour after pickup
       threshold: 5,
       capacity: 20,
       currentCount: 0,
-      pricingTiers: [
-        { minCount: 1, deliveryFeePerPerson: 40 },
-        { minCount: 5, deliveryFeePerPerson: 20 },
-        { minCount: 10, deliveryFeePerPerson: 10 },
+      priceTiers: [
+        { minStudents: 1, pricePerPerson: 200 },
+        { minStudents: 5, pricePerPerson: 180 },
+        { minStudents: 10, pricePerPerson: 160 },
       ],
     },
   });
 
-  await prisma.dropEvent.create({
+  await prisma.event.create({
     data: {
+      type: 'drop_created',
       dropId: drop.id,
-      type: 'CREATED',
-      payload: { source: 'demo_tools' },
+      metadata: { source: 'demo_tools' },
     },
   });
 
@@ -117,29 +118,26 @@ async function lockEligibleDrops() {
   // Find drops that should be locked (passed cutoff and met threshold)
   const eligibleDrops = await prisma.drop.findMany({
     where: {
-      status: 'ACTIVE',
+      status: 'OPEN',
       cutoffAt: { lte: now },
-      currentCount: { gte: prisma.drop.fields.threshold },
     },
   });
 
   let lockedCount = 0;
 
   for (const drop of eligibleDrops) {
-    const stateMachine = createDropStateMachine(drop, getClock());
-    const nextState = stateMachine.getNextState();
-
-    if (nextState === 'LOCKED') {
+    // Check if threshold is met
+    if (drop.currentCount >= drop.threshold) {
       await prisma.drop.update({
         where: { id: drop.id },
-        data: { status: 'LOCKED' },
+        data: { status: 'CONFIRMED' },
       });
 
-      await prisma.dropEvent.create({
+      await prisma.event.create({
         data: {
+          type: 'confirmed',
           dropId: drop.id,
-          type: 'LOCKED',
-          payload: { source: 'demo_tools' },
+          metadata: { source: 'demo_tools' },
         },
       });
 
@@ -154,7 +152,7 @@ async function lockEligibleDrops() {
 
 async function fulfillLockedDrops() {
   const lockedDrops = await prisma.drop.findMany({
-    where: { status: 'LOCKED' },
+    where: { status: 'CONFIRMED' },
   });
 
   let fulfilledCount = 0;
@@ -162,14 +160,14 @@ async function fulfillLockedDrops() {
   for (const drop of lockedDrops) {
     await prisma.drop.update({
       where: { id: drop.id },
-      data: { status: 'FULFILLED' },
+      data: { status: 'READY' },
     });
 
-    await prisma.dropEvent.create({
+    await prisma.event.create({
       data: {
+        type: 'ready',
         dropId: drop.id,
-        type: 'FULFILLED',
-        payload: { source: 'demo_tools' },
+        metadata: { source: 'demo_tools' },
       },
     });
 
@@ -199,9 +197,9 @@ async function resetDatabase() {
 }
 
 async function mergeCompatibleDrops() {
-  // Find compatible drops (same restaurant, same pickup time window, both ACTIVE)
+  // Find compatible drops (same restaurant, same pickup time window, both OPEN)
   const activeDrops = await prisma.drop.findMany({
-    where: { status: 'ACTIVE' },
+    where: { status: 'OPEN' },
     include: {
       memberships: {
         include: {
@@ -233,7 +231,7 @@ async function mergeCompatibleDrops() {
 
     for (const drop of dropsToMerge) {
       // Transfer memberships
-      await prisma.dropMembership.updateMany({
+      await prisma.membership.updateMany({
         where: { dropId: drop.id },
         data: { dropId: primaryDrop.id },
       });
@@ -242,20 +240,26 @@ async function mergeCompatibleDrops() {
       const newCount = primaryDrop.currentCount + drop.currentCount;
       await prisma.drop.update({
         where: { id: primaryDrop.id },
-        data: { currentCount: newCount },
+        data: { 
+          currentCount: newCount,
+          mergedFromIds: [...primaryDrop.mergedFromIds, drop.id],
+        },
       });
 
-      // Mark merged drop as merged/cancelled
+      // Mark merged drop as merged
       await prisma.drop.update({
         where: { id: drop.id },
-        data: { status: 'CANCELLED' },
+        data: { 
+          status: 'MERGED',
+          mergedIntoId: primaryDrop.id,
+        },
       });
 
-      await prisma.dropEvent.create({
+      await prisma.event.create({
         data: {
+          type: 'merged',
           dropId: drop.id,
-          type: 'MERGED',
-          payload: {
+          metadata: {
             mergedIntoDrop: primaryDrop.id,
             source: 'demo_tools',
           },

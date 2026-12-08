@@ -41,6 +41,9 @@ export function ResearchDashboard() {
             <p className="text-gray-600 mt-2">
               Business intelligence and pilot simulation tools
             </p>
+            <p className="text-sm text-orange-600 font-medium mt-1">
+              ⚠️ Note: This dashboard shows SIMULATED/SEEDED demo data - not real survey results
+            </p>
           </div>
           <Button
             variant="primary"
@@ -116,11 +119,11 @@ export function ResearchDashboard() {
                 <div className="space-y-4">
                   <div className="p-4 bg-blue-50 rounded-lg">
                     <h3 className="font-semibold text-blue-900 mb-2">
-                      💡 Demand Consolidation
+                      💡 Demand Consolidation (Illustrative)
                     </h3>
                     <p className="text-sm text-blue-800">
-                      Grouping orders reduces delivery cost per person by{' '}
-                      <strong>50-75%</strong> when drops reach tier 2+
+                      Grouping orders may reduce delivery cost per person -  
+                      actual savings <strong>to be validated by campus research</strong>
                     </p>
                   </div>
                   <div className="p-4 bg-green-50 rounded-lg">

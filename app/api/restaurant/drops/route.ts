@@ -15,12 +15,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Fetch drops for this restaurant that are LOCKED, FULFILLED, or READY_FOR_PICKUP
+    // Fetch drops for this restaurant that are CONFIRMED, PREPARING, or READY
     const drops = await prisma.drop.findMany({
       where: {
         restaurantId,
         status: {
-          in: ['LOCKED', 'FULFILLED', 'READY_FOR_PICKUP'],
+          in: ['CONFIRMED', 'PREPARING', 'READY'],
         },
       },
       include: {

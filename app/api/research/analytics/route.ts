@@ -61,38 +61,45 @@ export async function GET() {
       dropsByStatus[drop.status] = (dropsByStatus[drop.status] || 0) + 1;
     });
 
-    // Success rate (locked or fulfilled / total)
+    // Success rate calculation
+    // Define success statuses: CONFIRMED (locked in), PREPARING (being made), 
+    // READY (available for pickup), COMPLETED (fully collected)
+    // Exclude: EXPIRED (threshold not met), MERGED (combined into another), CANCELLED (admin stopped)
     const successfulDrops = drops.filter((d) =>
-      ['LOCKED', 'FULFILLED', 'READY_FOR_PICKUP'].includes(d.status)
+      ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(d.status)
     ).length;
+    
+    // All drops except merged ones (merged drops don't represent independent attempts)
     const totalRelevantDrops = drops.filter((d) =>
-      ['ACTIVE', 'LOCKED', 'FULFILLED', 'READY_FOR_PICKUP'].includes(d.status)
+      !['MERGED'].includes(d.status)
     ).length;
+    
     const successRate = totalRelevantDrops > 0 
       ? (successfulDrops / totalRelevantDrops) * 100 
       : 0;
 
     // Participation trend (joins/leaves by date)
-    const events = await prisma.dropEvent.findMany({
+    // Note: Using 'Event' model, not 'dropEvent'
+    const events = await prisma.event.findMany({
       where: {
         type: {
-          in: ['JOINED', 'LEFT'],
+          in: ['joined', 'left'], // Event types are lowercase in schema
         },
       },
       orderBy: {
-        createdAt: 'asc',
+        timestamp: 'asc', // Event model uses 'timestamp', not 'createdAt'
       },
     });
 
     const participationByDate: Record<string, { joins: number; leaves: number }> = {};
     events.forEach((event) => {
-      const date = event.createdAt.toISOString().split('T')[0];
+      const date = event.timestamp.toISOString().split('T')[0];
       if (!participationByDate[date]) {
         participationByDate[date] = { joins: 0, leaves: 0 };
       }
-      if (event.type === 'JOINED') {
+      if (event.type === 'joined') {
         participationByDate[date].joins++;
-      } else if (event.type === 'LEFT') {
+      } else if (event.type === 'left') {
         participationByDate[date].leaves++;
       }
     });

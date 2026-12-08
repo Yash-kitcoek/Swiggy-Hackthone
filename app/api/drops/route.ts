@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
+import { getRestaurantsForCampus } from '@/lib/mcp/tools';
 
 const querySchema = z.object({
   campusId: z.string().optional(),
@@ -83,10 +84,19 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    // Get MCP data source info (for restaurant data)
+    // This checks whether restaurant data could come from live MCP
+    let dataSource: 'LIVE_MCP' | 'SEEDED' | 'SIMULATED' = 'SEEDED';
+    if (params.campusId) {
+      const mcpResult = await getRestaurantsForCampus(params.campusId);
+      dataSource = mcpResult.source;
+    }
+
     return NextResponse.json({
       success: true,
       data: drops,
       count: drops.length,
+      dataSource, // Include data source in response
     });
   } catch (error) {
     console.error('Error fetching drops:', error);

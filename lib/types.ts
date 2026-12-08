@@ -38,7 +38,7 @@ export type EventType =
   | 'issue_reported'
   | 'survey_submitted';
 
-export type DataSourceBadge = 'LIVE MCP' | 'SEEDED' | 'SIMULATED';
+export type DataSource = 'LIVE_MCP' | 'SEEDED' | 'SIMULATED';
 
 export interface DemoAction {
   type: 'simulate_joins' | 'fast_forward' | 'trigger_failure' | 'reset';

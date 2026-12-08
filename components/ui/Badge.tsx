@@ -1,9 +1,9 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import clsx from 'clsx';
-import { DataSourceBadge } from '@/lib/types';
+import { DataSource } from '@/lib/types';
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  variant?: 'default' | 'success' | 'warning' | 'error' | 'info' | DataSourceBadge;
+  variant?: 'default' | 'success' | 'warning' | 'error' | 'info' | DataSource;
   size?: 'sm' | 'md';
 }
 
@@ -20,7 +20,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
             'px-2.5 py-1 text-xs': size === 'md',
             
             // Data source variants
-            'bg-green-100 text-green-800': variant === 'LIVE MCP',
+            'bg-green-100 text-green-800': variant === 'LIVE_MCP',
             'bg-blue-100 text-blue-800': variant === 'SEEDED',
             'bg-purple-100 text-purple-800': variant === 'SIMULATED',
             

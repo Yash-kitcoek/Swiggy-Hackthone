@@ -9,16 +9,16 @@ export async function GET() {
     const [
       joinEvents,
       leaveEvents,
-      lockEvents,
-      fulfillEvents,
-      pickupEvents,
+      confirmEvents,
+      readyEvents,
+      collectedEvents,
       drops,
     ] = await Promise.all([
-      prisma.dropEvent.count({ where: { type: 'JOINED' } }),
-      prisma.dropEvent.count({ where: { type: 'LEFT' } }),
-      prisma.dropEvent.count({ where: { type: 'LOCKED' } }),
-      prisma.dropEvent.count({ where: { type: 'FULFILLED' } }),
-      prisma.dropEvent.count({ where: { type: 'PICKED_UP' } }),
+      prisma.event.count({ where: { type: 'joined' } }),
+      prisma.event.count({ where: { type: 'left' } }),
+      prisma.event.count({ where: { type: 'confirmed' } }),
+      prisma.event.count({ where: { type: 'ready' } }),
+      prisma.event.count({ where: { type: 'collected' } }),
       prisma.drop.findMany({
         select: {
           currentCount: true,
@@ -28,15 +28,15 @@ export async function GET() {
     ]);
 
     // Calculate average members per drop
-    const totalMembers = drops.reduce((sum, drop) => sum + drop.currentCount, 0);
+    const totalMembers = drops.reduce((sum: number, drop) => sum + drop.currentCount, 0);
     const avgMembersPerDrop = drops.length > 0 ? totalMembers / drops.length : 0;
 
-    // Calculate success rate (locked drops / total active or locked drops)
-    const completedDrops = drops.filter(d => 
-      ['LOCKED', 'FULFILLED', 'READY_FOR_PICKUP'].includes(d.status)
+    // Calculate success rate (confirmed/ready/completed drops / total non-merged drops)
+    const completedDrops = drops.filter((d) => 
+      ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(d.status)
     ).length;
-    const totalRelevantDrops = drops.filter(d =>
-      ['ACTIVE', 'LOCKED', 'FULFILLED', 'READY_FOR_PICKUP'].includes(d.status)
+    const totalRelevantDrops = drops.filter((d) =>
+      !['MERGED'].includes(d.status)
     ).length;
     const successRate = totalRelevantDrops > 0 
       ? (completedDrops / totalRelevantDrops) * 100 
@@ -45,9 +45,9 @@ export async function GET() {
     return NextResponse.json({
       totalJoins: joinEvents,
       totalLeaves: leaveEvents,
-      totalLocks: lockEvents,
-      totalFulfillments: fulfillEvents,
-      totalPickups: pickupEvents,
+      totalConfirms: confirmEvents,
+      totalReady: readyEvents,
+      totalPickups: collectedEvents,
       avgMembersPerDrop,
       successRate,
     });

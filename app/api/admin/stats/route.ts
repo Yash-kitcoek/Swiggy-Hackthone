@@ -13,12 +13,12 @@ export async function GET() {
       recentEvents,
     ] = await Promise.all([
       prisma.drop.count(),
-      prisma.drop.count({ where: { status: 'ACTIVE' } }),
+      prisma.drop.count({ where: { status: 'OPEN' } }),
       prisma.restaurant.count(),
       prisma.campus.count(),
-      prisma.dropEvent.findMany({
+      prisma.event.findMany({
         take: 50,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { timestamp: 'desc' },
         include: {
           drop: {
             select: {
