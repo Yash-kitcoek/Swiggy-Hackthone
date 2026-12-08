@@ -19,7 +19,7 @@ export interface Restaurant {
   id: string;
   name: string;
   cuisine: string;
-  logoUrl?: string;
+  logoUrl?: string | null;
   rating: number;
 }
 
@@ -30,10 +30,10 @@ export interface MenuItem {
   id: string;
   restaurantId: string;
   name: string;
-  description?: string;
+  description?: string | null;
   category: string;
   basePrice: number;
-  imageUrl?: string;
+  imageUrl?: string | null;
   available: boolean;
   dietary: string[];
 }
