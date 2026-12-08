@@ -15,16 +15,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Find membership with this pickup code
-    const membership = await prisma.dropMembership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         pickupCode: pickupCode.toUpperCase(),
         drop: {
           restaurantId,
           status: {
-            in: ['READY_FOR_PICKUP', 'FULFILLED'],
+            in: ['READY', 'COMPLETED'],
           },
         },
-        pickedUpAt: null, // Not already picked up
+        collected: false, // Not already picked up
       },
       include: {
         drop: true,
@@ -38,19 +38,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Mark as picked up
-    const now = getClock().now();
-    const updatedMembership = await prisma.dropMembership.update({
+    // Mark as collected
+    const updatedMembership = await prisma.membership.update({
       where: { id: membership.id },
-      data: { pickedUpAt: now },
+      data: { collected: true },
     });
 
     // Emit pickup event
-    await prisma.dropEvent.create({
+    await prisma.event.create({
       data: {
+        type: 'collected',
         dropId: membership.dropId,
-        type: 'PICKED_UP',
-        payload: {
+        studentId: membership.studentId,
+        metadata: {
           membershipId: membership.id,
           pickupCode: membership.pickupCode,
           studentAlias: membership.studentAlias,
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       studentAlias: membership.studentAlias,
-      pickedUpAt: updatedMembership.pickedUpAt,
+      collected: updatedMembership.collected,
     });
   } catch (error) {
     console.error('Failed to validate pickup code:', error);
