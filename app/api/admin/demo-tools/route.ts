@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getClock } from '@/lib/clock';
 import { createDropStateMachine } from '@/lib/drop-state-machine';
-import { exec } from 'child_process';
-import { promisify } from 'util';
+import { requireDemoPasscode } from '@/lib/admin-auth';
+import { processExpiredDrops } from '@/lib/drop-expiry';
+import { seedDemoData } from '@/lib/demo-data';
+import { generateInviteToken } from '@/lib/invite';
 
-const execAsync = promisify(exec);
 
 export async function POST(request: NextRequest) {
+  const denied = requireDemoPasscode(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { action } = body;
@@ -33,6 +37,9 @@ export async function POST(request: NextRequest) {
       
       case 'merge-drops':
         return await mergeCompatibleDrops();
+
+      case 'process-expired':
+        return await processExpired();
       
       default:
         return NextResponse.json(
@@ -84,6 +91,7 @@ async function createSampleDrop() {
       pickupPointId: pickupPoint.id,
       campusId: campus.id,
       status: 'OPEN',
+      inviteToken: generateInviteToken(),
       cutoffAt,
       pickupAt,
       pickupDeadline: new Date(pickupAt.getTime() + 60 * 60 * 1000), // 1 hour after pickup
@@ -91,9 +99,11 @@ async function createSampleDrop() {
       capacity: 20,
       currentCount: 0,
       priceTiers: [
-        { minStudents: 1, pricePerPerson: 200 },
-        { minStudents: 5, pricePerPerson: 180 },
-        { minStudents: 10, pricePerPerson: 160 },
+        // Per-student delivery share at each group size (same tiers as seeded drop 1).
+        // Demo data, not a pricing claim.
+        { minStudents: 1, pricePerPerson: 50 },
+        { minStudents: 5, pricePerPerson: 45 },
+        { minStudents: 8, pricePerPerson: 40 },
       ],
     },
   });
@@ -109,6 +119,14 @@ async function createSampleDrop() {
   return NextResponse.json({
     message: `Created drop: ${drop.name}`,
     dropId: drop.id,
+  });
+}
+
+async function processExpired() {
+  const result = await processExpiredDrops(prisma, getClock());
+  return NextResponse.json({
+    message: `Checked ${result.checked} drops past cutoff: ${result.expired} expired, ${result.confirmed} confirmed`,
+    ...result,
   });
 }
 
@@ -181,8 +199,8 @@ async function fulfillLockedDrops() {
 
 async function resetDatabase() {
   try {
-    // Run the seed script
-    await execAsync('npm run db:push && npm run db:seed');
+    // Wipe and reseed in-process (no shell: this runs on serverless functions).
+    await prisma.$transaction((tx) => seedDemoData(tx), { timeout: 60_000, maxWait: 20_000 });
     
     return NextResponse.json({
       message: 'Database reset and reseeded successfully',

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import { getRestaurantsForCampus } from '@/lib/mcp/tools';
+import { processExpiredDrops } from '@/lib/drop-expiry';
+import { ensureDemoData } from '@/lib/demo-data';
+import { getClock } from '@/lib/clock';
 
 const querySchema = z.object({
   campusId: z.string().optional(),
@@ -17,6 +20,15 @@ export async function GET(request: NextRequest) {
       status: searchParams.get('status') || undefined,
       search: searchParams.get('search') || undefined,
     });
+
+    // Lazy expiry: bring time-based statuses up to date before listing, so a drop past its
+    // cutoff never shows as OPEN. A failure here must not break the list.
+    try {
+      await ensureDemoData(prisma);
+      await processExpiredDrops(prisma, getClock());
+    } catch (expiryError) {
+      console.error('Lazy expiry failed:', expiryError);
+    }
 
     const where: any = {};
 
@@ -94,7 +106,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: drops,
+      // The invite token is only shown to people viewing a drop, via its Copy invite link button.
+      data: drops.map(({ inviteToken: _inviteToken, ...drop }) => drop),
       count: drops.length,
       dataSource, // Include data source in response
     });

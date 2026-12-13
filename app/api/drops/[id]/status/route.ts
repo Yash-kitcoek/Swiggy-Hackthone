@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { createDropStateMachine } from '@/lib/drop-state-machine';
 import { getClock } from '@/lib/clock';
+import { syncDropStatus } from '@/lib/drop-expiry';
 
 export async function GET(
   request: NextRequest,
@@ -28,37 +29,20 @@ export async function GET(
       );
     }
 
-    // Calculate current state
-    const stateMachine = createDropStateMachine(drop, getClock());
-    const nextState = stateMachine.computeNextState();
+    // Lazy expiry / auto-confirm (shared with the list, detail and invite endpoints)
+    const nextState = await syncDropStatus(prisma, drop, getClock());
+    const stateMachine = createDropStateMachine({ ...drop, status: nextState }, getClock());
     const pricing = stateMachine.getCurrentPricing();
     const canJoin = stateMachine.canJoin();
     const canLeave = stateMachine.canLeave();
-
-    // Update status if changed
-    if (nextState !== drop.status) {
-      await prisma.$transaction([
-        prisma.drop.update({
-          where: { id },
-          data: { status: nextState },
-        }),
-        prisma.event.create({
-          data: {
-            type: nextState.toLowerCase(),
-            dropId: id,
-            metadata: {
-              previousStatus: drop.status,
-              currentCount: drop.currentCount,
-            },
-          },
-        }),
-      ]);
-    }
 
     return NextResponse.json({
       success: true,
       data: {
         currentCount: drop.currentCount,
+        threshold: drop.threshold,
+        capacity: drop.capacity,
+        cutoffAt: drop.cutoffAt,
         status: nextState,
         pricing,
         canJoin,

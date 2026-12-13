@@ -15,12 +15,12 @@
 - Students browse "food drops" (time-bound group orders) from campus restaurants
 - Multiple students join the same drop within a countdown window (e.g., 30 minutes)
 - As more people join, everyone unlocks better prices through tiered discounts
-- Example: Biryani normally ₹180 → 5 people = ₹165, 10 people = ₹150, 15 people = ₹135
+- Example (illustrative numbers, not a real offer): Biryani normally ₹180 → 5 people = ₹165, 10 people = ₹150, 15 people = ₹135
 - All orders delivered to one pickup point, everyone collects together
 - Restaurant saves on packaging/delivery, students save money, Swiggy increases order volume
 
 **Value Proposition:**
-- **For Students:** Save 15-25% on food, solve the "delivery fee feels wasteful" problem
+- **For Students:** Split one delivery fee instead of paying it alone (saving per student is computed from each drop's tiers; any food discount is optional and must name who funds it), solving the "delivery fee feels wasteful" problem
 - **For Restaurants:** Bulk orders, predictable demand, higher ticket sizes
 - **For Swiggy:** More orders, better unit economics, campus loyalty
 
@@ -103,7 +103,7 @@ Built a production-ready Next.js application with:
 **Seeded with Realistic Demo Data:**
 - 15 drops across 5 restaurants (Haldiram's, Domino's, Biryani Blues, Wow! Momo, Chaayos)
 - 45+ menu items with pricing
-- Tiered discount structures (5-25% off)
+- Tiered delivery-share structures (illustrative seed values)
 - Sample student participation data
 
 ---
@@ -242,7 +242,7 @@ Built a production-ready Next.js application with:
 **Student Experience (60 sec):**
 - Browse active drops: Show /drops page
 - Join a drop: Click into biryani drop, show pricing tiers
-- Real-time updates: Countdown timer, "2 more people to unlock 20% off"
+- Real-time updates: Countdown timer, "N more students needed", live price breakdown (delivery share computed from the drop's own tiers; no fixed % claimed)
 - Complete order: Add items, join drop, confirmation
 
 **Restaurant Experience (45 sec):**
@@ -252,7 +252,7 @@ Built a production-ready Next.js application with:
 
 **Business Intelligence (45 sec):**
 - Admin view: Show KPIs, charts, analytics
-- Impact: "35% drop success rate, ₹2.4L additional monthly GOV"
+- Impact: show the pilot simulator's Low / Base / High results. Quote figures only once its inputs come from survey data, and say which inputs are still PLACEHOLDER
 - Pilot simulator: Forecast campus rollout
 
 **Closing (30 sec):**
@@ -331,17 +331,17 @@ Built a production-ready Next.js application with:
 **Incremental Orders Calculation:**
 ```
 Base: X students × Y orders/week × ₹Z average order value
-Swiggy Squad Impact: +20-40% more orders (from survey: "would you order more?")
+Swiggy Squad Impact: PLACEHOLDER - replace with survey data (e.g. "would you order more?")
 Incremental GOV = additional order volume × avg order value
 ```
 
 **Swiggy Revenue:**
 ```
 Gross Order Value (GOV) = all student orders
-Restaurant payout = GOV × 70% (restaurant keeps 70%)
-Swiggy commission = GOV × 30%
-Swiggy discount = GOV × 15% (student savings)
-Swiggy net revenue = 30% - 15% = 15% of GOV
+Restaurant payout = GOV × (1 - commissionRate)
+Swiggy commission = GOV × commissionRate            (PLACEHOLDER rate)
+Swiggy-funded discount = discountPerOrder × orders  (0 if restaurant-funded or no discount)
+See lib/pilot-model.ts for the exact formulas used in the app.
 ```
 
 **Contribution Margin:**
@@ -352,9 +352,8 @@ Contribution = net revenue - fulfillment costs
 ```
 
 **Scenarios:**
-- **Low:** 30% student adoption, 15% more orders → ₹X contribution
-- **Base:** 50% adoption, 25% more orders → ₹Y contribution
-- **High:** 70% adoption, 40% more orders → ₹Z contribution
+- **Low / Base / High:** computed by lib/pilot-model.ts from three input sets.
+  All default inputs are PLACEHOLDERS until replaced with survey data.
 
 **Current Status:** ❌ Not built with real campus data
 

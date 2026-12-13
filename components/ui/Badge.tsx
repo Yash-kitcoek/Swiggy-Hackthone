@@ -13,25 +13,25 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
       <span
         ref={ref}
         className={clsx(
-          'inline-flex items-center font-medium rounded',
+          'inline-flex items-center gap-1 font-bold rounded-full border',
           {
             // Sizes
-            'px-2 py-0.5 text-xs': size === 'sm',
+            'px-2 py-0.5 text-[11px]': size === 'sm',
             'px-2.5 py-1 text-xs': size === 'md',
             
             // Data source variants
-            'bg-green-100 text-green-800': variant === 'LIVE_MCP',
-            'bg-blue-100 text-blue-800': variant === 'SEEDED',
-            'bg-purple-100 text-purple-800': variant === 'SIMULATED',
+            'bg-emerald-50 text-emerald-700 border-emerald-200': variant === 'LIVE_MCP',
+            'bg-blue-50 text-blue-700 border-blue-200': variant === 'SEEDED',
+            'bg-violet-50 text-violet-700 border-violet-200': variant === 'SIMULATED',
             
             // Standard variants (non-conflicting)
-            'bg-gray-100 text-gray-800': variant === 'default',
-            'bg-yellow-100 text-yellow-800': variant === 'warning',
-            'bg-red-100 text-red-800': variant === 'error',
+            'bg-slate-100 text-slate-700 border-slate-200': variant === 'default',
+            'bg-amber-50 text-amber-700 border-amber-200': variant === 'warning',
+            'bg-rose-50 text-rose-700 border-rose-200': variant === 'error',
           },
           // Handle success and info separately to avoid duplicate key
-          variant === 'success' && 'bg-green-100 text-green-800',
-          variant === 'info' && 'bg-blue-100 text-blue-800',
+          variant === 'success' && 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          variant === 'info' && 'bg-cyan-50 text-cyan-700 border-cyan-200',
           className
         )}
         {...props}

@@ -1,16 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 
 interface DemoToolsDrawerProps {
   onClose: () => void;
 }
 
+const PASSCODE_KEY = 'demo-tools-passcode';
+
 export function DemoToolsDrawer({ onClose }: DemoToolsDrawerProps) {
   const [executing, setExecuting] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // The admin types the demo passcode here. It is kept only for this browser tab
+  // (sessionStorage) and sent as a header; it is never part of the client bundle.
+  const [passcode, setPasscode] = useState('');
+
+  useEffect(() => {
+    try {
+      setPasscode(sessionStorage.getItem(PASSCODE_KEY) ?? '');
+    } catch {
+      // storage unavailable: the admin just types it again
+    }
+  }, []);
+
+  const updatePasscode = (value: string) => {
+    setPasscode(value);
+    try {
+      sessionStorage.setItem(PASSCODE_KEY, value);
+    } catch {
+      // ignore
+    }
+  };
 
   const executeTool = async (action: string, label: string) => {
     setExecuting(action);
@@ -19,13 +42,15 @@ export function DemoToolsDrawer({ onClose }: DemoToolsDrawerProps) {
     try {
       const response = await fetch('/api/admin/demo-tools', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-demo-passcode': passcode },
         body: JSON.stringify({ action }),
       });
 
       const data = await response.json();
 
-      if (response.ok) {
+      if (response.status === 401 || response.status === 503) {
+        setMessage({ type: 'error', text: data.error || 'Enter the demo passcode first' });
+      } else if (response.ok) {
         setMessage({ type: 'success', text: data.message || `${label} completed` });
       } else {
         setMessage({ type: 'error', text: data.error || `${label} failed` });
@@ -73,6 +98,18 @@ export function DemoToolsDrawer({ onClose }: DemoToolsDrawerProps) {
               {message.text}
             </div>
           )}
+
+          {/* Passcode */}
+          <div className="mb-6">
+            <Input
+              label="Demo passcode"
+              type="password"
+              autoComplete="off"
+              value={passcode}
+              onChange={(e) => updatePasscode(e.target.value)}
+              helperText="Required for every tool below. Kept only in this browser tab."
+            />
+          </div>
 
           {/* Tools */}
           <div className="space-y-4">
@@ -128,6 +165,14 @@ export function DemoToolsDrawer({ onClose }: DemoToolsDrawerProps) {
                   disabled={executing !== null}
                 >
                   {executing === 'fulfill-locked-drops' ? 'Fulfilling...' : '✅ Fulfill Locked Drops'}
+                </Button>
+                <Button
+                  variant="outline"
+                  fullWidth
+                  onClick={() => executeTool('process-expired', 'Process expired drops')}
+                  disabled={executing !== null}
+                >
+                  {executing === 'process-expired' ? 'Processing...' : '⌛ Process Expired Drops'}
                 </Button>
               </CardContent>
             </Card>

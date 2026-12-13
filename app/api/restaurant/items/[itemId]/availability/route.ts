@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
+import { requireDemoPasscode } from '@/lib/admin-auth';
 
 const availabilitySchema = z.object({
   available: z.boolean(),
@@ -19,6 +20,10 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ itemId: string }> }
 ) {
+  // Restaurant/admin only: a student must not be able to mark items unavailable.
+  const denied = requireDemoPasscode(request);
+  if (denied) return denied;
+
   try {
     const { itemId } = await params;
     const body = await request.json();

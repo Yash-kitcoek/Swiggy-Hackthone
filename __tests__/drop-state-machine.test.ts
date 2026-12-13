@@ -421,3 +421,33 @@ describe('DropStateMachine', () => {
     });
   });
 });
+
+describe('DropStateMachine: falling back below the minimum', () => {
+  afterEach(() => useRealClock());
+  const make = (now: string, currentCount: number) =>
+    new DropStateMachine(
+      {
+        threshold: 8,
+        capacity: 15,
+        cutoffAt: new Date('2024-01-01T12:00:00Z'),
+        pickupAt: new Date('2024-01-01T13:00:00Z'),
+        pickupDeadline: new Date('2024-01-01T14:00:00Z'),
+        priceTiers: [{ minStudents: 1, pricePerPerson: 50 }],
+        currentCount,
+        status: 'THRESHOLD_REACHED',
+      },
+      useMockClock(new Date(now))
+    );
+
+  it('reopens when someone leaves before the cutoff', () => {
+    expect(make('2024-01-01T11:00:00Z', 7).computeNextState()).toBe('OPEN');
+  });
+
+  it('expires instead of confirming if it is below the minimum at the cutoff', () => {
+    expect(make('2024-01-01T12:30:00Z', 7).computeNextState()).toBe('EXPIRED');
+  });
+
+  it('still confirms at the cutoff when the minimum is met', () => {
+    expect(make('2024-01-01T12:30:00Z', 8).computeNextState()).toBe('CONFIRMED');
+  });
+});

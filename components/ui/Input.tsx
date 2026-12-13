@@ -12,19 +12,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full">
         {label && (
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-bold text-slate-700 mb-1.5">
             {label}
           </label>
         )}
         <input
           ref={ref}
           className={clsx(
-            'w-full px-3 py-2 border rounded-lg',
+            'w-full px-3.5 h-11 border rounded-xl bg-white/85 font-semibold text-slate-800 placeholder:text-slate-400',
             'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-            'disabled:bg-gray-100 disabled:cursor-not-allowed',
+            'disabled:bg-slate-100 disabled:cursor-not-allowed',
             'transition-colors',
             {
-              'border-gray-300': !error,
+              'border-slate-300': !error,
               'border-red-500 focus:ring-red-500': error,
             },
             className
@@ -49,7 +49,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, InputProps & { rows?: nu
     return (
       <div className="w-full">
         {label && (
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-bold text-slate-700 mb-1.5">
             {label}
           </label>
         )}
@@ -57,12 +57,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, InputProps & { rows?: nu
           ref={ref}
           rows={rows}
           className={clsx(
-            'w-full px-3 py-2 border rounded-lg',
+            'w-full px-3.5 h-11 border rounded-xl bg-white/85 font-semibold text-slate-800 placeholder:text-slate-400',
             'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-            'disabled:bg-gray-100 disabled:cursor-not-allowed',
+            'disabled:bg-slate-100 disabled:cursor-not-allowed',
             'transition-colors resize-none',
             {
-              'border-gray-300': !error,
+              'border-slate-300': !error,
               'border-red-500 focus:ring-red-500': error,
             },
             className

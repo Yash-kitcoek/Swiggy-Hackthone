@@ -35,9 +35,10 @@ export function ResearchDashboard() {
     <main className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Research & Analytics</h1>
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div className="min-w-0">
+            <span className="eyebrow">Research</span>
+            <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 mt-1">Research &amp; <span className="grad-text">pilot model</span></h1>
             <p className="text-gray-600 mt-2">
               Business intelligence and pilot simulation tools
             </p>
@@ -55,13 +56,13 @@ export function ResearchDashboard() {
 
         {loading ? (
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-1 sm:p-2">
               <div className="text-center text-gray-600">Loading analytics...</div>
             </CardContent>
           </Card>
         ) : !analytics ? (
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-1 sm:p-2">
               <div className="text-center text-gray-600">
                 No analytics data available
               </div>
@@ -70,9 +71,9 @@ export function ResearchDashboard() {
         ) : (
           <div className="space-y-6">
             {/* Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
               <Card>
-                <CardContent className="p-6">
+                <CardContent className="p-1 sm:p-2">
                   <div className="text-sm text-gray-600 mb-1">Total GMV</div>
                   <div className="text-2xl font-bold text-gray-900">
                     ₹{analytics.totalGMV?.toLocaleString() || 0}
@@ -80,7 +81,7 @@ export function ResearchDashboard() {
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="p-6">
+                <CardContent className="p-1 sm:p-2">
                   <div className="text-sm text-gray-600 mb-1">Avg Order Value</div>
                   <div className="text-2xl font-bold text-gray-900">
                     ₹{analytics.avgOrderValue?.toFixed(0) || 0}
@@ -88,7 +89,7 @@ export function ResearchDashboard() {
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="p-6">
+                <CardContent className="p-1 sm:p-2">
                   <div className="text-sm text-gray-600 mb-1">Success Rate</div>
                   <div className="text-2xl font-bold text-green-600">
                     {analytics.successRate?.toFixed(1) || 0}%
@@ -96,7 +97,7 @@ export function ResearchDashboard() {
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="p-6">
+                <CardContent className="p-1 sm:p-2">
                   <div className="text-sm text-gray-600 mb-1">Total Students</div>
                   <div className="text-2xl font-bold text-gray-900">
                     {analytics.totalStudents || 0}
@@ -128,16 +129,16 @@ export function ResearchDashboard() {
                   </div>
                   <div className="p-4 bg-green-50 rounded-lg">
                     <h3 className="font-semibold text-green-900 mb-2">
-                      📊 Higher AOV
+                      📊 Average order value (seeded demo data)
                     </h3>
                     <p className="text-sm text-green-800">
-                      Students order <strong>₹{analytics.avgOrderValue?.toFixed(0) || 0}</strong>{' '}
-                      on average vs ₹200-250 typical individual order
+                      Drops in this demo average <strong>₹{analytics.avgOrderValue?.toFixed(0) || 0}</strong>{' '}
+                      per order. Typical individual order value: PLACEHOLDER - replace with survey data.
                     </p>
                   </div>
                   <div className="p-4 bg-purple-50 rounded-lg">
                     <h3 className="font-semibold text-purple-900 mb-2">
-                      🎯 Restaurant Win
+                      🎯 Restaurant win (hypothesis, not yet tested)
                     </h3>
                     <p className="text-sm text-purple-800">
                       Batched orders improve kitchen efficiency and reduce per-order costs

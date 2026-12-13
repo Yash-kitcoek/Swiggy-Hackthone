@@ -26,7 +26,7 @@ export class DropStateMachine {
     
     const transitions: Record<DropStatus, DropStatus[]> = {
       OPEN: ['THRESHOLD_REACHED', 'EXPIRED', 'MERGED', 'CANCELLED'],
-      THRESHOLD_REACHED: ['CONFIRMED', 'EXPIRED', 'MERGED', 'CANCELLED'],
+      THRESHOLD_REACHED: ['CONFIRMED', 'OPEN', 'EXPIRED', 'MERGED', 'CANCELLED'],
       CONFIRMED: ['PREPARING', 'CANCELLED'],
       PREPARING: ['READY', 'CANCELLED'],
       READY: ['COMPLETED', 'EXPIRED', 'CANCELLED'],
@@ -61,6 +61,12 @@ export class DropStateMachine {
     // Check threshold reached
     if (status === 'OPEN' && currentCount >= threshold) {
       return 'THRESHOLD_REACHED';
+    }
+
+    // Someone left and the drop fell back below its minimum: it is open again
+    // (and, past the cutoff, it failed to fill).
+    if (status === 'THRESHOLD_REACHED' && currentCount < threshold) {
+      return now > cutoffAt ? 'EXPIRED' : 'OPEN';
     }
 
     // Auto-confirm at cutoff if threshold met

@@ -1,27 +1,29 @@
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Sora, Manrope } from 'next/font/google';
 import './globals.css';
+import './squad.css';
 
-const inter = Inter({ subsets: ['latin'] });
+const sora = Sora({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-h', display: 'swap' });
+const manrope = Manrope({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--font-b', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Campus Table - Group Meal Ordering',
-  description: 'Concept prototype for Swiggy Food for Thought 2.0',
+  title: 'Swiggy Squad - Order together on campus',
+  description: 'Group food drops for campus students: join a drop, split the delivery fee, collect with a pickup code. Concept prototype for Swiggy Food for Thought 2.0.',
   robots: 'noindex, nofollow',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#2563eb',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {children}
-        <footer className="fixed bottom-0 left-0 right-0 bg-gray-900 text-gray-400 text-xs text-center py-2">
-          Concept prototype for Food for Thought 2.0 • Simulated data where labeled
-        </footer>
+    <html lang="en" className={`${sora.variable} ${manrope.variable}`}>
+      <body>
+        <div className="sq-blobs" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /></div>
+        <div className="sq-content">{children}</div>
       </body>
     </html>
   );

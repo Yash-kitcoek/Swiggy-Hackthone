@@ -42,8 +42,14 @@ export async function GET() {
       ? (completedDrops / totalRelevantDrops) * 100 
       : 0;
 
+    // Batches counted from drop status (the stage a drop has reached), not from events.
+    const totalLocks = drops.filter((d) => ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(d.status)).length;
+    const totalFulfillments = drops.filter((d) => ['READY', 'COMPLETED'].includes(d.status)).length;
+
     return NextResponse.json({
       totalJoins: joinEvents,
+      totalLocks,
+      totalFulfillments,
       totalLeaves: leaveEvents,
       totalConfirms: confirmEvents,
       totalReady: readyEvents,

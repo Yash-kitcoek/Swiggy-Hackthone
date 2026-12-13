@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { DemoToolsDrawer } from '@/components/admin/DemoToolsDrawer';
 import { KPIDashboard } from '@/components/admin/KPIDashboard';
+import { statusLabel, statusTone } from '@/lib/status-label';
 
 interface AdminDashboardProps {
   stats: {
@@ -17,12 +18,14 @@ interface AdminDashboardProps {
   recentEvents: Array<{
     id: string;
     type: string;
-    createdAt: Date;
-    payload: any;
+    timestamp?: Date | string;
+    createdAt?: Date | string;
+    payload?: any;
+    // Events like "drops_listed" have no drop.
     drop: {
       name: string;
       status: string;
-    };
+    } | null;
   }>;
 }
 
@@ -56,9 +59,10 @@ export function AdminDashboard({ stats: initialStats, recentEvents: initialEvent
     <main className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div className="min-w-0">
+            <span className="eyebrow">Operations</span>
+            <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 mt-1">Admin <span className="grad-text">dashboard</span></h1>
             <p className="text-gray-600 mt-2">System monitoring and management</p>
           </div>
           <Button
@@ -70,29 +74,29 @@ export function AdminDashboard({ stats: initialStats, recentEvents: initialEvent
         </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-8">
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-1 sm:p-2">
               <div className="text-sm text-gray-600 mb-1">Total Drops</div>
-              <div className="text-3xl font-bold text-gray-900">{stats.totalDrops}</div>
+              <div className="font-heading text-2xl sm:text-3xl font-extrabold text-gray-900">{stats.totalDrops}</div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-1 sm:p-2">
               <div className="text-sm text-gray-600 mb-1">Active Drops</div>
-              <div className="text-3xl font-bold text-primary-600">{stats.activeDrops}</div>
+              <div className="font-heading text-2xl sm:text-3xl font-extrabold text-primary-600">{stats.activeDrops}</div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-1 sm:p-2">
               <div className="text-sm text-gray-600 mb-1">Restaurants</div>
-              <div className="text-3xl font-bold text-gray-900">{stats.totalRestaurants}</div>
+              <div className="font-heading text-2xl sm:text-3xl font-extrabold text-gray-900">{stats.totalRestaurants}</div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-1 sm:p-2">
               <div className="text-sm text-gray-600 mb-1">Campuses</div>
-              <div className="text-3xl font-bold text-gray-900">{stats.totalCampuses}</div>
+              <div className="font-heading text-2xl sm:text-3xl font-extrabold text-gray-900">{stats.totalCampuses}</div>
             </CardContent>
           </Card>
         </div>
@@ -115,18 +119,20 @@ export function AdminDashboard({ stats: initialStats, recentEvents: initialEvent
                     key={event.id}
                     className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg"
                   >
-                    <Badge variant="default">{event.type}</Badge>
-                    <div className="flex-1">
-                      <div className="text-sm font-medium text-gray-900">
-                        {event.drop.name}
+                    <Badge variant="default" className="shrink-0">{event.type.replace(/_/g, ' ')}</Badge>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-gray-900 truncate">
+                        {event.drop?.name ?? event.type.replace(/_/g, ' ')}
                       </div>
                       <div className="text-xs text-gray-600 mt-1">
-                        {new Date(event.createdAt).toLocaleString()}
+                        {new Date(event.timestamp ?? event.createdAt ?? Date.now()).toLocaleString()}
                       </div>
                     </div>
-                    <Badge variant={event.drop.status as any}>
-                      {event.drop.status}
-                    </Badge>
+                    {event.drop && (
+                      <Badge variant={statusTone(event.drop.status)} className="shrink-0 whitespace-nowrap">
+                        {statusLabel(event.drop.status)}
+                      </Badge>
+                    )}
                   </div>
                 ))
               )}

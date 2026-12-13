@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { processExpiredDrops } from '@/lib/drop-expiry';
+import { getClock } from '@/lib/clock';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +17,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Drops that filled up and passed their cutoff become CONFIRMED here, so a new
+    // batch reaches the kitchen even if no student has loaded the drops list since.
+    try {
+      await processExpiredDrops(prisma, getClock());
+    } catch (error) {
+      console.error('Lazy expiry failed:', error);
+    }
+
     // Fetch drops for this restaurant that are CONFIRMED, PREPARING, or READY
     const drops = await prisma.drop.findMany({
       where: {
@@ -22,6 +32,8 @@ export async function GET(request: NextRequest) {
         status: {
           in: ['CONFIRMED', 'PREPARING', 'READY'],
         },
+        // A batch with nobody in it has nothing to cook or hand over.
+        memberships: { some: {} },
       },
       include: {
         pickupPoint: {

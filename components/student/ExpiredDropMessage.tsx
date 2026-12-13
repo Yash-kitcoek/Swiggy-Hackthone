@@ -112,6 +112,7 @@ export function ExpiredDropMessage({
 
             {/* Actions */}
             <div className="flex items-center gap-3 mt-4">
+{onOrderIndividually && (
               <Button
                 variant="primary"
                 onClick={onOrderIndividually}
@@ -132,6 +133,7 @@ export function ExpiredDropMessage({
                 </svg>
                 Order Individually Instead
               </Button>
+              )}
 
               <Button
                 variant="outline"

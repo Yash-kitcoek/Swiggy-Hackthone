@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { statusLabel, statusTone } from '@/lib/status-label';
 
 interface Restaurant {
   id: string;
@@ -40,9 +41,14 @@ interface Drop {
       };
     }>;
     pickupCode?: string;
-    pickedUpAt?: string;
+    collected?: boolean;
   }>;
 }
+
+const NEXT_STEP: Record<string, { to: 'PREPARING' | 'READY'; label: string } | undefined> = {
+  CONFIRMED: { to: 'PREPARING', label: 'Start preparing' },
+  PREPARING: { to: 'READY', label: 'Mark ready' },
+};
 
 export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
   const [selectedRestaurant, setSelectedRestaurant] = useState<string>(
@@ -107,7 +113,9 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
       if (response.ok) {
         setValidationMessage({
           type: 'success',
-          text: `✓ Order verified for ${data.studentAlias}`,
+          text: data.batchCompleted
+            ? `✓ Order handed to ${data.studentAlias}. Every order in this batch is collected.`
+            : `✓ Order verified for ${data.studentAlias}`,
         });
         setPickupCode('');
         
@@ -132,9 +140,36 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
       });
     } finally {
       setValidatingCode(false);
-      
-      // Clear message after 3 seconds
-      setTimeout(() => setValidationMessage(null), 3000);
+      // The message stays until the next code is typed: auto-hiding it shifted the
+      // whole board up mid-click.
+    }
+  };
+
+  const [advancing, setAdvancing] = useState<string | null>(null);
+  const [batchError, setBatchError] = useState<{ id: string; text: string } | null>(null);
+
+  const refreshDrops = async () => {
+    const res = await fetch(`/api/restaurant/drops?restaurantId=${selectedRestaurant}`);
+    if (res.ok) setDrops((await res.json()).drops);
+  };
+
+  // Kitchen moves a batch forward: Confirmed → Preparing → Ready for pickup.
+  const advanceBatch = async (dropId: string, to: 'PREPARING' | 'READY') => {
+    setAdvancing(dropId);
+    setBatchError(null);
+    try {
+      const res = await fetch(`/api/restaurant/drops/${dropId}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ restaurantId: selectedRestaurant, to }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setBatchError({ id: dropId, text: data.error || 'Could not update this batch' });
+      await refreshDrops();
+    } catch {
+      setBatchError({ id: dropId, text: 'Could not update this batch. Check your connection.' });
+    } finally {
+      setAdvancing(null);
     }
   };
 
@@ -170,7 +205,8 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Restaurant Dashboard</h1>
+          <span className="eyebrow">Kitchen</span>
+            <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 mt-1">Restaurant <span className="grad-text">board</span></h1>
           <p className="text-gray-600 mt-2">Manage orders and fulfillment</p>
         </div>
 
@@ -200,12 +236,15 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
             <CardTitle>Validate Pickup Code</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleValidatePickupCode} className="flex gap-3">
+            <form onSubmit={handleValidatePickupCode} className="flex flex-col sm:flex-row gap-3">
               <Input
                 type="text"
                 placeholder="Enter 6-digit code (e.g., ABC123)"
                 value={pickupCode}
-                onChange={(e) => setPickupCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setPickupCode(e.target.value.toUpperCase());
+                  if (validationMessage) setValidationMessage(null);
+                }}
                 maxLength={6}
                 className="flex-1"
               />
@@ -254,14 +293,14 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
           ) : (
             drops.map((drop) => {
               const aggregatedOrders = aggregateOrders(drop);
-              const pickedUpCount = drop.memberships.filter(m => m.pickedUpAt).length;
+              const pickedUpCount = drop.memberships.filter(m => m.collected).length;
               const totalOrders = drop.memberships.length;
 
               return (
                 <Card key={drop.id}>
                   <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <CardTitle>{drop.name}</CardTitle>
                         <p className="text-sm text-gray-600 mt-1">
                           Pickup: {new Date(drop.pickupAt).toLocaleTimeString('en-US', {
@@ -271,12 +310,27 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
                           at {drop.pickupPoint.name}
                         </p>
                       </div>
-                      <Badge variant={drop.status as any}>{drop.status}</Badge>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge variant={statusTone(drop.status)} className="whitespace-nowrap">{statusLabel(drop.status)}</Badge>
+                        {NEXT_STEP[drop.status] && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            loading={advancing === drop.id}
+                            onClick={() => advanceBatch(drop.id, NEXT_STEP[drop.status]!.to)}
+                          >
+                            {NEXT_STEP[drop.status]!.label}
+                          </Button>
+                        )}
+                      </div>
                     </div>
+                    {batchError?.id === drop.id && (
+                      <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">{batchError.text}</p>
+                    )}
                   </CardHeader>
                   <CardContent>
                     {/* Pickup Progress */}
-                    <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+                    <div className="mb-6 p-4 bg-gray-50 rounded-2xl">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-medium text-gray-700">
                           Pickup Progress
@@ -285,13 +339,8 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
                           {pickedUpCount} / {totalOrders} orders
                         </span>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div
-                          className="bg-green-600 h-2 rounded-full transition-all duration-300"
-                          style={{
-                            width: `${totalOrders > 0 ? (pickedUpCount / totalOrders) * 100 : 0}%`,
-                          }}
-                        />
+                      <div className="sq-meter done">
+                        <i style={{ width: `${totalOrders > 0 ? (pickedUpCount / totalOrders) * 100 : 0}%` }} />
                       </div>
                     </div>
 
@@ -328,7 +377,7 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
                           <div
                             key={member.id}
                             className={`p-3 rounded-lg border-2 ${
-                              member.pickedUpAt
+                              member.collected
                                 ? 'bg-green-50 border-green-200'
                                 : 'bg-white border-gray-200'
                             }`}
@@ -344,7 +393,7 @@ export function RestaurantDashboard({ restaurants }: RestaurantDashboardProps) {
                                   </div>
                                 )}
                               </div>
-                              {member.pickedUpAt ? (
+                              {member.collected ? (
                                 <Badge variant="success">
                                   ✓ Picked Up
                                 </Badge>

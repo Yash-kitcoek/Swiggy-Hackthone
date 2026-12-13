@@ -14,17 +14,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find membership with this pickup code
+    // Find the order with this code at this restaurant, then say exactly why it can't be handed over.
     const membership = await prisma.membership.findFirst({
       where: {
-        pickupCode: pickupCode.toUpperCase(),
-        drop: {
-          restaurantId,
-          status: {
-            in: ['READY', 'COMPLETED'],
-          },
-        },
-        collected: false, // Not already picked up
+        pickupCode: String(pickupCode).trim().toUpperCase(),
+        drop: { restaurantId },
       },
       include: {
         drop: true,
@@ -33,8 +27,20 @@ export async function POST(request: NextRequest) {
 
     if (!membership) {
       return NextResponse.json(
-        { error: 'Invalid pickup code or already picked up' },
+        { error: 'No order with this pickup code at this restaurant' },
         { status: 404 }
+      );
+    }
+    if (membership.collected) {
+      return NextResponse.json(
+        { error: `${membership.studentAlias}'s order was already picked up` },
+        { status: 409 }
+      );
+    }
+    if (!['READY', 'COMPLETED'].includes(membership.drop.status)) {
+      return NextResponse.json(
+        { error: `This batch isn't ready yet. Mark it ready first (it is ${membership.drop.status.toLowerCase()}).` },
+        { status: 409 }
       );
     }
 
@@ -58,8 +64,20 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Last order handed over: the batch is complete.
+    const remaining = await prisma.membership.count({
+      where: { dropId: membership.dropId, collected: false },
+    });
+    if (remaining === 0 && membership.drop.status === 'READY') {
+      await prisma.drop.updateMany({
+        where: { id: membership.dropId, status: 'READY' },
+        data: { status: 'COMPLETED' },
+      });
+    }
+
     return NextResponse.json({
       success: true,
+      batchCompleted: remaining === 0,
       studentAlias: membership.studentAlias,
       collected: updatedMembership.collected,
     });

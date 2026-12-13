@@ -1,10 +1,30 @@
 import { prisma } from '@/lib/db';
 import { DropCard } from '@/components/student/DropCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { TiltGroup } from '@/components/shell/TiltGroup';
+import { Users, Search, BadgeCheck, KeyRound } from 'lucide-react';
+import { processExpiredDrops } from '@/lib/drop-expiry';
+import { ensureDemoData } from '@/lib/demo-data';
+import { getClock } from '@/lib/clock';
+import { INVITE_MESSAGES } from '@/lib/invite-shared';
 
 export const dynamic = 'force-dynamic';
 
-export default async function DropsPage() {
+export default async function DropsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invite?: string }>;
+}) {
+  const { invite } = await searchParams;
+
+  // Lazy expiry: drops past their cutoff drop out of this list as soon as anyone loads it.
+  try {
+    await ensureDemoData(prisma);
+    await processExpiredDrops(prisma, getClock());
+  } catch (error) {
+    console.error('Lazy expiry failed:', error);
+  }
+
   const drops = await prisma.drop.findMany({
     where: {
       status: {
@@ -33,65 +53,62 @@ export default async function DropsPage() {
 
   const campus = await prisma.campus.findFirst();
 
+  const confirmed = drops.filter((d) => d.currentCount >= d.threshold).length;
+
   return (
-    <main className="min-h-screen bg-gray-50 pb-20">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold text-primary-700">Campus Table</h1>
-          {campus && (
-            <p className="text-sm text-gray-600 mt-1">{campus.name}</p>
-          )}
+    <main className="sq-page">
+      <div className="sq-head sq-rise flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">{campus ? campus.name : 'Your campus'}</span>
+          <h1>Live <span className="grad-text">group drops</span></h1>
+          <p>Join a drop, split the delivery fee with everyone in it, collect with your pickup code.</p>
         </div>
-      </div>
-
-      {/* Content */}
-      <div className="max-w-4xl mx-auto px-4 py-6">
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-1">
-            Active Drops
-          </h2>
-          <p className="text-sm text-gray-600">
-            Join a group meal and unlock lower prices
-          </p>
-        </div>
-
-        {drops.length === 0 ? (
-          <EmptyState
-            icon={
-              <svg className="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            }
-            title="No active drops right now"
-            description="Check back soon for new group meal opportunities"
-          />
-        ) : (
-          <div className="grid gap-4">
-            {drops.map((drop) => (
-              <DropCard key={drop.id} drop={drop as any} />
-            ))}
+        <div className="flex gap-3">
+          <div className="glass rounded-2xl px-4 py-3 text-center min-w-[96px]">
+            <div className="font-heading text-2xl font-extrabold grad-text leading-none">{drops.length}</div>
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mt-1">Open now</div>
           </div>
-        )}
-
-        {/* Info section */}
-        <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <div className="flex gap-3">
-            <svg className="h-6 w-6 text-blue-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <div>
-              <h3 className="font-semibold text-blue-900 mb-1">How it works</h3>
-              <ul className="text-sm text-blue-800 space-y-1">
-                <li>• Join a drop and select your food items</li>
-                <li>• More students = lower price for everyone</li>
-                <li>• Drop confirms when minimum reached</li>
-                <li>• Collect your order with a pickup code</li>
-              </ul>
-            </div>
+          <div className="glass rounded-2xl px-4 py-3 text-center min-w-[96px]">
+            <div className="font-heading text-2xl font-extrabold text-emerald-600 leading-none">{confirmed}</div>
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mt-1">Confirmed</div>
           </div>
         </div>
       </div>
+
+      {invite === 'invalid' && (
+        <div role="alert" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-sm font-semibold text-amber-900">
+          {INVITE_MESSAGES.invalid} Here are the drops you can join right now.
+        </div>
+      )}
+
+      {drops.length === 0 ? (
+        <EmptyState
+          icon={<Users size={56} strokeWidth={1.6} />}
+          title="No active drops right now"
+          description="New drops open through the day. Check back in a few minutes."
+        />
+      ) : (
+        <TiltGroup className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {drops.map((drop, i) => (
+            <DropCard key={drop.id} drop={drop as any} index={i} />
+          ))}
+        </TiltGroup>
+      )}
+
+      <section className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="How it works">
+        {[
+          { icon: Search, tone: 'tone-blue', t: 'Pick a drop', d: 'One restaurant, one pickup point, one cutoff time.' },
+          { icon: Users, tone: 'tone-violet', t: 'Join and choose', d: 'Your delivery share is locked the moment you join.' },
+          { icon: BadgeCheck, tone: 'tone-green', t: 'Drop confirms', d: 'Once the minimum joins, it goes to the kitchen. If it never fills, you are refunded.' },
+          { icon: KeyRound, tone: 'tone-amber', t: 'Collect', d: 'Show your pickup code at the pickup point and take your order.' },
+        ].map(({ icon: Icon, tone, t, d }, i) => (
+          <div key={t} className="glass rounded-[20px] p-5 sq-rise" style={{ ['--d' as string]: `${200 + i * 80}ms` }}>
+            <span className={`sq-ic sm ${tone}`}><Icon size={18} /></span>
+            <h3 className="font-heading font-extrabold text-slate-800 mt-3">{t}</h3>
+            <p className="text-[13px] font-medium text-slate-500 mt-1">{d}</p>
+          </div>
+        ))}
+      </section>
     </main>
   );
 }

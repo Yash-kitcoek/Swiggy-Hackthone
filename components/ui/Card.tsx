@@ -12,14 +12,13 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={clsx(
-          'bg-white rounded-xl border border-gray-200',
+          'glass rounded-[20px]',
           {
-            'shadow-sm hover:shadow-md transition-shadow cursor-pointer': hover,
-            'shadow-sm': !hover,
+            'transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-[0_18px_40px_rgba(37,99,235,0.14)]': hover,
             'p-0': padding === 'none',
             'p-3': padding === 'sm',
-            'p-4': padding === 'md',
-            'p-6': padding === 'lg',
+            'p-5': padding === 'md',
+            'p-6 sm:p-7': padding === 'lg',
           },
           className
         )}
@@ -54,7 +53,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
     return (
       <h3
         ref={ref}
-        className={clsx('text-lg font-semibold text-gray-900', className)}
+        className={clsx('font-heading text-lg font-bold text-slate-800 tracking-tight', className)}
         {...props}
       >
         {children}
@@ -70,7 +69,7 @@ export const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElem
     return (
       <div
         ref={ref}
-        className={clsx('text-gray-700', className)}
+        className={clsx('text-slate-600', className)}
         {...props}
       >
         {children}

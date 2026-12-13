@@ -177,6 +177,9 @@ export async function POST(
       success: true,
       data: {
         membershipId: result.membership.id,
+        // The student's private id for this device (needed to leave the drop later).
+        // Kept in the response body only, never in a URL.
+        studentId: result.membership.studentId,
         studentAlias: result.membership.studentAlias,
         pricePerPerson: result.membership.priceSnapshot,
         thresholdReached: result.thresholdReached,

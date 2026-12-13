@@ -51,13 +51,15 @@ A 26-question survey that takes 15-20 minutes covering:
 This research will give us ammunition for the business case:
 
 **Example Insights We're Looking For:**
+
+> ⚠️ ILLUSTRATIVE ONLY: the figures and quotes below are invented examples of the *kind* of finding we want. They are not data. Never put them on a slide; use the real numbers from `analyze.py` instead.
 - "78% of students avoid ordering due to high delivery fees"
 - "Students currently spend ₹850/week - willing to order 40% more with 20% discount"
 - "92% already order with friends but coordination takes 20+ minutes"
 - "Peak pain point: lunch between classes (12-2pm) - no time to wait"
 - "Hostels have active WhatsApp groups averaging 25 students per floor"
 
-**Plus Powerful Quotes:**
+**Plus Powerful Quotes (invented examples, not real quotes):**
 - "I literally eat Maggi instead of ordering because ₹40 delivery fee feels stupid"
 - "My friends and I order separately from the same restaurant because there's no easy way to combine orders"
 - "If I could save ₹50 per meal, I'd order actual food instead of mess food"

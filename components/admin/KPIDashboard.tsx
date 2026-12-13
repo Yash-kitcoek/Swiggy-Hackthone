@@ -59,36 +59,36 @@ export function KPIDashboard() {
         <CardTitle>Key Performance Indicators</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-5 sm:gap-6">
           <div>
             <div className="text-sm text-gray-600 mb-1">Total Joins</div>
-            <div className="text-2xl font-bold text-gray-900">{kpis.totalJoins}</div>
+            <div className="font-heading text-2xl font-extrabold text-gray-900">{kpis.totalJoins}</div>
           </div>
           <div>
             <div className="text-sm text-gray-600 mb-1">Total Leaves</div>
-            <div className="text-2xl font-bold text-gray-900">{kpis.totalLeaves}</div>
+            <div className="font-heading text-2xl font-extrabold text-gray-900">{kpis.totalLeaves}</div>
           </div>
           <div>
-            <div className="text-sm text-gray-600 mb-1">Locks (Completed)</div>
-            <div className="text-2xl font-bold text-gray-900">{kpis.totalLocks}</div>
+            <div className="text-sm text-gray-600 mb-1">Batches confirmed</div>
+            <div className="font-heading text-2xl font-extrabold text-gray-900">{kpis.totalLocks ?? 0}</div>
           </div>
           <div>
-            <div className="text-sm text-gray-600 mb-1">Fulfillments</div>
-            <div className="text-2xl font-bold text-gray-900">{kpis.totalFulfillments}</div>
+            <div className="text-sm text-gray-600 mb-1">Batches ready / done</div>
+            <div className="font-heading text-2xl font-extrabold text-gray-900">{kpis.totalFulfillments ?? 0}</div>
           </div>
           <div>
             <div className="text-sm text-gray-600 mb-1">Pickups</div>
-            <div className="text-2xl font-bold text-gray-900">{kpis.totalPickups}</div>
+            <div className="font-heading text-2xl font-extrabold text-gray-900">{kpis.totalPickups}</div>
           </div>
           <div>
             <div className="text-sm text-gray-600 mb-1">Avg Members/Drop</div>
-            <div className="text-2xl font-bold text-gray-900">
+            <div className="font-heading text-2xl font-extrabold text-gray-900">
               {kpis.avgMembersPerDrop.toFixed(1)}
             </div>
           </div>
           <div>
             <div className="text-sm text-gray-600 mb-1">Success Rate</div>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="font-heading text-2xl font-extrabold text-green-600">
               {kpis.successRate.toFixed(1)}%
             </div>
           </div>

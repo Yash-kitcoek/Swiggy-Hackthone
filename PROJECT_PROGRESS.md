@@ -8,7 +8,7 @@
 
 ## 🎯 Project Overview
 
-**Swiggy Squad** is a group meal ordering prototype for Swiggy Food for Thought 2.0 competition. It enables campus students to join scheduled "drops" (group orders) to split delivery costs, reducing fees by 50-75%.
+**Swiggy Squad** is a group meal ordering prototype for Swiggy Food for Thought 2.0 competition. It enables campus students to join scheduled "drops" (group orders) to split delivery costs (saving per student computed from each drop's tiers).
 
 **Tech Stack:**
 - Next.js 15 (App Router)
@@ -182,7 +182,7 @@
 
 **Pilot Simulator:**
 - Input: Campus size, adoption rate, orders/week, duration
-- Output: Projected students, GMV, drops, savings, ROI
+- Output: Low / Base / High incremental orders, GOV, net revenue, contribution, break-even (lib/pilot-model.ts)
 
 ---
 
@@ -317,9 +317,9 @@ swiggy/
 ## 🚀 Business Impact
 
 **Cost Savings:**
-- Tier 1 (1-4 people): ₹40 per person
-- Tier 2 (5-9 people): ₹20 per person (50% savings)
-- Tier 3 (10+ people): ₹10 per person (75% savings)
+- Each drop's tiers set the per-student delivery share; the saving vs ordering alone is
+  computed by lib/pricing.ts sharedDeliverySavings() and shown in the price breakdown.
+- Tier values in the seed data are illustrative.
 
 **Value Proposition:**
 - **Students:** Lower delivery costs, higher order frequency
@@ -327,10 +327,8 @@ swiggy/
 - **Swiggy:** New revenue stream from campus segment
 
 **Projected Metrics:**
-- 5000 student campus, 20% adoption = 1000 active users
-- 2 orders/week/student = 8000 orders/month
-- ₹350 avg order value = ₹28L GMV/month
-- ₹25 avg savings per order = ₹200K saved by students/month
+- Computed by the pilot model from editable inputs. All defaults are
+  PLACEHOLDERS until replaced with survey data; no projection is claimed yet.
 
 ---
 

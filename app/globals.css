@@ -8,9 +8,6 @@
     --foreground: 222.2 84% 4.9%;
   }
 
-  body {
-    @apply bg-gray-50 text-gray-900;
-  }
 }
 
 @layer components {
@@ -19,11 +16,12 @@
   }
 
   .btn-primary {
-    @apply bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500;
+    @apply text-white focus:ring-primary-500;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
   }
 
   .btn-secondary {
-    @apply bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-500;
+    @apply bg-white/85 border border-slate-200 text-slate-800 hover:border-primary-300;
   }
 
   .btn-accent {
@@ -31,7 +29,7 @@
   }
 
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-200 p-4;
+    @apply glass rounded-[20px] p-5;
   }
 
   .badge {

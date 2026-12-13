@@ -187,14 +187,14 @@
    - Total GMV
    - Drops Created
    - Success Rate
-   - Avg Savings per Student
-   - Estimated ROI
+   - Contribution per order and per month
+   - Break-even discount and cannibalisation rate
 
 **Demo Flow:**
 1. View current analytics
 2. Launch simulator
 3. Try different campus sizes
-4. Show ROI calculations
+4. Show the sensitivity chart (contribution vs discount)
 
 ---
 
@@ -236,7 +236,7 @@ npm run dev
 2. Show analytics charts
 3. Launch pilot simulator
 4. Enter realistic campus parameters
-5. Show projected GMV and ROI
+5. Show Low / Base / High GOV and contribution, and the break-even discount
 6. Conclude with business value
 
 ---
@@ -390,7 +390,7 @@ taskkill /PID <PID> /F
 
 ## 🏆 Key Points to Emphasize
 
-1. **Business Model:** Group buying power reduces costs 50-75%
+1. **Business Model:** One delivery fee is split across the drop; the per-student saving is computed from each drop's tiers (no fixed % claimed)
 2. **Technical Excellence:** State machine, real-time updates, type safety
 3. **User Experience:** Simple flow, clear pricing, instant feedback
 4. **Scalability:** Event sourcing, analytics, pilot simulator
@@ -414,7 +414,7 @@ During demo:
 - [ ] Demonstrate restaurant validation
 - [ ] Highlight admin tools
 - [ ] Present business analytics
-- [ ] End with ROI projections
+- [ ] End with Low / Base / High contribution from the pilot model (say which inputs are still placeholders)
 
 After demo:
 - [ ] Answer questions

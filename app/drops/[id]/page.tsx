@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { DropDetailClient } from '@/components/student/DropDetailClient';
+import { syncDropStatus } from '@/lib/drop-expiry';
+import { getClock } from '@/lib/clock';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +25,8 @@ export default async function DropDetailPage({ params }: { params: Promise<{ id:
       campus: true,
       memberships: {
         select: {
-          id: true,
+          // No membership id: it is what lets a student change their own order
+          // (substitute-item), so it must never be public.
           studentAlias: true,
           confirmed: true,
           createdAt: true,
@@ -37,9 +40,12 @@ export default async function DropDetailPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
+  // Lazy expiry / auto-confirm before rendering.
+  const status = await syncDropStatus(prisma, drop, getClock());
+
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <DropDetailClient initialDrop={drop} />
+      <DropDetailClient initialDrop={{ ...drop, status }} />
     </Suspense>
   );
 }

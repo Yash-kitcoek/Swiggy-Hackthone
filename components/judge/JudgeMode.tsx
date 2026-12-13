@@ -9,7 +9,7 @@ export function JudgeMode() {
   const [currentView, setCurrentView] = useState<'overview' | 'walkthrough'>('overview');
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 py-8">
+    <main className="min-h-screen py-8">
       <div className="max-w-6xl mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-8">
@@ -47,13 +47,15 @@ export function JudgeMode() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-700 mb-3">
-                  Campus students face high delivery fees (₹40-60) on individual orders,
-                  making food delivery expensive and limiting frequency of orders.
+                  Delivery fees on individual orders make food delivery expensive for
+                  price-sensitive students. (Fee levels and their effect on ordering:
+                  PLACEHOLDER - replace with survey data.)
                 </p>
                 <p className="text-gray-700">
-                  <strong>Swiggy Squad</strong> solves this by grouping orders from the
-                  same restaurant and delivery time into "drops" - reducing delivery cost
-                  per person by 50-75%.
+                  <strong>Swiggy Squad</strong> groups orders from the same restaurant and
+                  delivery time into "drops", so one delivery fee is split between everyone
+                  in the drop. The saving per student is computed from each drop&apos;s own
+                  price tiers and shown in its price breakdown.
                 </p>
               </CardContent>
             </Card>
@@ -94,7 +96,7 @@ export function JudgeMode() {
                     <div>
                       <h4 className="font-semibold text-gray-900">Tiered Pricing</h4>
                       <p className="text-sm text-gray-600">
-                        More members = lower delivery fee per person (₹40 → ₹20 → ₹10)
+                        More members = lower delivery share per person, set by each drop&apos;s tiers
                       </p>
                     </div>
                   </div>
@@ -119,7 +121,7 @@ export function JudgeMode() {
                 <CardTitle>✨ Key Features Implemented</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-3 bg-gray-50 rounded-lg">
                     <h4 className="font-semibold text-gray-900 mb-1">Student Experience</h4>
                     <ul className="text-sm text-gray-600 space-y-1">
@@ -167,25 +169,29 @@ export function JudgeMode() {
                 <CardTitle>📊 Business Impact</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-3 gap-4">
+                <p className="text-sm text-gray-600 mb-4">
+                  Not yet measured. These will come from campus survey data and the pilot;
+                  the Research page&apos;s pilot model computes them from editable inputs.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center p-4 bg-green-50 rounded-lg">
-                    <div className="text-3xl font-bold text-green-600 mb-1">50-75%</div>
-                    <div className="text-sm text-green-700">Cost Reduction</div>
+                    <div className="text-lg font-bold text-green-700 mb-1">Computed per drop</div>
+                    <div className="text-sm text-green-700">Delivery share saving</div>
                   </div>
                   <div className="text-center p-4 bg-blue-50 rounded-lg">
-                    <div className="text-3xl font-bold text-blue-600 mb-1">2-3x</div>
-                    <div className="text-sm text-blue-700">Order Frequency</div>
+                    <div className="text-lg font-bold text-blue-700 mb-1">PLACEHOLDER</div>
+                    <div className="text-sm text-blue-700">Order frequency change (survey / pilot)</div>
                   </div>
                   <div className="text-center p-4 bg-purple-50 rounded-lg">
-                    <div className="text-3xl font-bold text-purple-600 mb-1">₹350</div>
-                    <div className="text-sm text-purple-700">Avg Order Value</div>
+                    <div className="text-lg font-bold text-purple-700 mb-1">PLACEHOLDER</div>
+                    <div className="text-sm text-purple-700">Avg order value (survey / pilot)</div>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             {/* Quick Links */}
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Link href="/drops">
                 <Card className="hover:shadow-lg transition-shadow cursor-pointer">
                   <CardContent className="p-6 text-center">

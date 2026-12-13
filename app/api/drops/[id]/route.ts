@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { createDropStateMachine } from '@/lib/drop-state-machine';
 import { getClock } from '@/lib/clock';
+import { syncDropStatus } from '@/lib/drop-expiry';
 
 export async function GET(
   request: NextRequest,
@@ -29,7 +30,8 @@ export async function GET(
         campus: true,
         memberships: {
           select: {
-            id: true,
+            // No membership id: it is what lets a student change their own order
+            // (substitute-item), so it must never be public.
             studentAlias: true,
             confirmed: true,
             createdAt: true,
@@ -48,31 +50,11 @@ export async function GET(
       );
     }
 
-    // Calculate current state using state machine
-    const stateMachine = createDropStateMachine(drop, getClock());
-    const nextState = stateMachine.computeNextState();
+    // Lazy expiry / auto-confirm (shared with the list, status and invite endpoints)
+    const nextState = await syncDropStatus(prisma, drop, getClock());
+    const stateMachine = createDropStateMachine({ ...drop, status: nextState }, getClock());
     const pricing = stateMachine.getCurrentPricing();
     const canJoin = stateMachine.canJoin();
-
-    // Update drop status if it has changed
-    if (nextState !== drop.status) {
-      await prisma.$transaction([
-        prisma.drop.update({
-          where: { id },
-          data: { status: nextState },
-        }),
-        prisma.event.create({
-          data: {
-            type: nextState.toLowerCase(),
-            dropId: id,
-            metadata: {
-              previousStatus: drop.status,
-              currentCount: drop.currentCount,
-            },
-          },
-        }),
-      ]);
-    }
 
     // Log view event
     await prisma.event.create({
@@ -82,10 +64,12 @@ export async function GET(
       },
     });
 
+    const { inviteToken: _inviteToken, ...dropWithoutToken } = drop;
+
     return NextResponse.json({
       success: true,
       data: {
-        ...drop,
+        ...dropWithoutToken,
         status: nextState,
         pricing,
         canJoin,

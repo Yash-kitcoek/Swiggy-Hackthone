@@ -93,6 +93,10 @@ model Drop {
   // Merge tracking
   mergedIntoId    String?
   mergedFromIds   String[]  @default([])
+
+  // Private invite link (/i/<inviteToken>). Random, URL-safe, >= 16 chars.
+  // Generated in code by lib/invite.ts generateInviteToken(); never derived from student data.
+  inviteToken     String    @unique
   
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

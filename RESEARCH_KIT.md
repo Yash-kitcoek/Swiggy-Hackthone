@@ -1,5 +1,7 @@
 # Swiggy Squad - Campus Research Kit
 
+> **Superseded.** The live survey is the 17-question Google Form built from `research/questions.py`. This older draft is kept for reference. Its price examples are illustrative and made up, not findings.
+
 **Timeline:** Dec 7-10, 2026 (3 days sprint)
 **Goals:** 100+ survey responses, 8-10 deep interviews
 
@@ -102,7 +104,7 @@
 **[Show Concept Description]**
 > **Swiggy Squad**: Order together with other students and unlock better prices! When enough people join a "food drop" within a time window, everyone gets a discount. The more people join, the lower the price.
 > 
-> **Example:** Biryani normally ₹180
+> **Illustrative example (made-up prices, not a finding):** Biryani normally ₹180
 > - 5 people join → ₹165 each (8% off)
 > - 10 people join → ₹150 each (17% off)
 > - 15 people join → ₹135 each (25% off)
@@ -300,7 +302,7 @@ Navigate to http://localhost:3000 and walk through:
 
 #### **Price & Value (3 min)**
 
-**Probe 8:** "The example showed 15-25% discounts. Is that enough?"
+**Probe 8:** "Would the saving in the example be enough for you to use this?" (Don't quote a % figure: let them name the saving that matters.)
 - "What discount would make you tell your friends about this?"
 
 **Probe 9:** "Would you trade convenience for savings? Like ordering 30 min in advance?"

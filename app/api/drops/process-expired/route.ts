@@ -1,114 +1,31 @@
 /**
- * Process Expired Drops Endpoint
- * 
- * This endpoint should be called by a cron job every minute to:
- * 1. Find drops that passed cutoff without meeting threshold
- * 2. Mark them as EXPIRED
- * 3. Issue refunds to all participants
- * 4. Log events
- * 
- * In production, this would be triggered by a scheduler (Vercel Cron, AWS EventBridge, etc.)
+ * Process Expired Drops Endpoint (admin / demo only)
+ *
+ * Expires drops that passed their cutoff without meeting the threshold, refunds every
+ * participant (simulated, lib/refund.ts) and logs an `expired` event with the refunds.
+ *
+ * There is no external cron. The same logic (lib/drop-expiry.ts) also runs lazily whenever
+ * drops are read (GET /api/drops, GET /api/drops/[id], the drop pages), and from the
+ * "Process Expired Drops" button in the admin Demo Tools drawer.
+ *
+ * Requires the demo passcode in the x-demo-passcode header.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getClock } from '@/lib/clock';
-import { simulateRefund, getRefundMessage } from '@/lib/refund';
+import { processExpiredDrops } from '@/lib/drop-expiry';
+import { requireDemoPasscode } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
+  const denied = requireDemoPasscode(request);
+  if (denied) return denied;
+
   try {
-    const now = getClock().now();
-
-    // Find drops that should be expired
-    const dropsToExpire = await prisma.drop.findMany({
-      where: {
-        status: 'OPEN',
-        cutoffAt: {
-          lte: now,
-        },
-      },
-      include: {
-        memberships: {
-          include: {
-            orderItems: true,
-          },
-        },
-      },
-    });
-
-    const results: Array<{
-      dropId: string;
-      dropName: string;
-      expired: boolean;
-      refundsIssued: number;
-    }> = [];
-
-    for (const drop of dropsToExpire) {
-      // Check if threshold was met
-      if (drop.currentCount >= drop.threshold) {
-        // Should have transitioned to THRESHOLD_REACHED, skip
-        continue;
-      }
-
-      // Process expiry in transaction
-      await prisma.$transaction(async (tx) => {
-        // 1. Mark drop as EXPIRED
-        await tx.drop.update({
-          where: { id: drop.id },
-          data: { status: 'EXPIRED' },
-        });
-
-        // 2. Process refunds for all memberships
-        const refunds = [];
-        for (const membership of drop.memberships) {
-          const itemCount = membership.orderItems.length;
-          const refundAmount = membership.priceSnapshot;
-
-          const refundSimulation = await simulateRefund(
-            membership.id,
-            refundAmount,
-            'drop_expired'
-          );
-
-          refunds.push({
-            membershipId: membership.id,
-            refundId: refundSimulation.refundId,
-            amount: refundAmount,
-          });
-        }
-
-        // 3. Log expiry event
-        await tx.event.create({
-          data: {
-            type: 'expired',
-            dropId: drop.id,
-            metadata: {
-              reason: 'threshold_not_met',
-              threshold: drop.threshold,
-              actualCount: drop.currentCount,
-              refundsIssued: refunds.length,
-              totalRefunded: refunds.reduce((sum, r) => sum + r.amount, 0),
-              refunds,
-            },
-          },
-        });
-
-        results.push({
-          dropId: drop.id,
-          dropName: drop.name,
-          expired: true,
-          refundsIssued: refunds.length,
-        });
-      });
-    }
-
-    return NextResponse.json({
-      success: true,
-      processed: results.length,
-      drops: results,
-    });
+    const result = await processExpiredDrops(prisma, getClock());
+    return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error('Error processing expired drops:', error);
     return NextResponse.json(
@@ -118,18 +35,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Allow GET for manual triggering in demo mode
+// GET does the same, for manual triggering in demo mode, and needs the passcode too.
 export async function GET(request: NextRequest) {
-  // Check if demo mode
-  const isDemoMode = process.env.DEMO_MODE === 'true';
-  
-  if (!isDemoMode) {
+  if (process.env.DEMO_MODE !== 'true') {
     return NextResponse.json(
       { error: 'GET method only available in demo mode' },
       { status: 403 }
     );
   }
-
-  // Forward to POST handler
   return POST(request);
 }
