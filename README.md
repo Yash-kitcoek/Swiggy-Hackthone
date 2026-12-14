@@ -4,7 +4,7 @@
 
 ## Live Demo
 
-[View Phase 5 Pricing Pilot on Vercel](https://swiggy-squad-git-phase-5-pricing-pilot-omp72103s-projects.vercel.app/)
+[Live Demo](https://swiggy-squad-git-phase-5-pricing-pilot-omp72103s-projects.vercel.app/)
 
 > *Your campus food squad - Order together, save more*
 
